@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Uma introdução visual e passo a passo ao treinamento de uma rede neural com um único neurônio." />
+  <title>Rede neural passo a passo · ML Playground</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07101b;
+      --surface: #0d1929;
+      --surface-2: #122239;
+      --surface-3: #172a45;
+      --border: #263d5c;
+      --text: #eef5ff;
+      --muted: #a8b8cf;
+      --blue: #6fa8ff;
+      --green: #6ee7b7;
+      --yellow: #ffd166;
+      --red: #ff8c9b;
+      --purple: #bd93f9;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
+      --radius: 22px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(111, 168, 255, 0.15), transparent 34rem),
+        radial-gradient(circle at 88% 17%, rgba(110, 231, 183, 0.10), transparent 31rem),
+        radial-gradient(circle at 60% 85%, rgba(189, 147, 249, 0.08), transparent 34rem),
+        var(--bg);
+    }
+
+    button, input { font: inherit; }
+    a { color: inherit; }
+    code, .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid rgba(38, 61, 92, 0.85);
+      background: rgba(7, 16, 27, 0.83);
+      backdrop-filter: blur(18px);
+    }
+
+    .topbar-inner {
+      width: min(1240px, calc(100% - 28px));
+      min-height: 62px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(111, 168, 255, 0.48);
+      border-radius: 11px;
+      background: rgba(111, 168, 255, 0.12);
+      color: #bcd4ff;
+    }
+
+    .top-links { display: flex; gap: 10px; align-items: center; }
+    .top-links a {
+      padding: 8px 11px;
+      border-radius: 10px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+    }
+    .top-links a:hover { color: var(--text); background: rgba(255,255,255,.04); }
+
+    .reading-progress {
+      height: 3px;
+      background: rgba(255,255,255,.04);
+    }
+    .reading-progress > span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      transition: width 150ms ease;
+    }
+
+    .page {
+      width: min(1240px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 54px 0 70px;
+    }
+
+    .hero {
+      min-height: calc(100vh - 120px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(350px, .9fr);
+      gap: 44px;
+      align-items: center;
+      padding: 38px 0 72px;
+    }
+
+    .eyebrow {
+      width: fit-content;
+      padding: 7px 11px;
+      border: 1px solid rgba(111, 168, 255, 0.38);
+      border-radius: 999px;
+      background: rgba(111, 168, 255, 0.09);
+      color: #bcd4ff;
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 820px;
+      margin: 18px 0 18px;
+      font-size: clamp(2.7rem, 6vw, 5.8rem);
+      line-height: .94;
+      letter-spacing: -.055em;
+    }
+
+    .hero-copy {
+      max-width: 720px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(1.05rem, 2vw, 1.28rem);
+      line-height: 1.72;
+    }
+
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .button, button {
+      min-height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 15px;
+      color: var(--text);
+      background: var(--surface-2);
+      font-weight: 750;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+    .button:hover, button:hover { transform: translateY(-1px); border-color: #496b9b; }
+    .button.primary, button.primary { border-color: transparent; color: #06101c; background: var(--blue); }
+    button.secondary { background: transparent; }
+    button:disabled { opacity: .48; cursor: not-allowed; transform: none; }
+
+    .hero-visual {
+      position: relative;
+      min-height: 420px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 34px;
+      background: linear-gradient(150deg, rgba(111,168,255,.08), rgba(110,231,183,.035)), var(--surface);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .hero-visual::before,
+    .hero-visual::after {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      filter: blur(2px);
+      opacity: .55;
+    }
+    .hero-visual::before { top: -90px; right: -65px; background: radial-gradient(circle, rgba(111,168,255,.35), transparent 68%); }
+    .hero-visual::after { bottom: -100px; left: -80px; background: radial-gradient(circle, rgba(110,231,183,.22), transparent 68%); }
+
+    .mini-network {
+      position: relative;
+      z-index: 1;
+      width: min(92%, 500px);
+      display: grid;
+      grid-template-columns: 1fr 74px 1.2fr 74px 1fr;
+      align-items: center;
+      gap: 4px;
+    }
+    .mini-box, .mini-neuron {
+      display: grid;
+      place-items: center;
+      min-height: 112px;
+      padding: 16px;
+      text-align: center;
+      border: 1px solid var(--border);
+      background: rgba(18, 34, 57, .92);
+      box-shadow: 0 15px 38px rgba(0,0,0,.22);
+    }
+    .mini-box { border-radius: 18px; }
+    .mini-neuron {
+      min-height: 145px;
+      border-radius: 50%;
+      border-color: rgba(111,168,255,.55);
+      background: radial-gradient(circle at 35% 27%, rgba(111,168,255,.27), transparent 62%), var(--surface-2);
+    }
+    .mini-box strong, .mini-neuron strong { font-size: 1.25rem; }
+    .mini-box small, .mini-neuron small { display: block; margin-top: 7px; color: var(--muted); }
+    .mini-arrow { position: relative; height: 2px; background: var(--blue); }
+    .mini-arrow::after {
+      content: "";
+      position: absolute;
+      right: -1px;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      border-top: 2px solid var(--blue);
+      border-right: 2px solid var(--blue);
+      transform: translateY(-50%) rotate(45deg);
+    }
+    .floating-tag {
+      position: absolute;
+      z-index: 2;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(13,25,41,.92);
+      color: var(--muted);
+      box-shadow: 0 12px 32px rgba(0,0,0,.25);
+      font-size: .83rem;
+    }
+    .tag-a { top: 28px; left: 24px; }
+    .tag-b { right: 20px; bottom: 30px; }
+
+    .lesson-layout {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 34px;
+      align-items: start;
+    }
+
+    .lesson-nav {
+      position: sticky;
+      top: 94px;
+      display: grid;
+      gap: 8px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: rgba(13,25,41,.82);
+      backdrop-filter: blur(12px);
+    }
+    .lesson-nav a {
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 9px;
+      border-radius: 11px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .86rem;
+      line-height: 1.25;
+    }
+    .lesson-nav a:hover, .lesson-nav a.active { color: var(--text); background: var(--surface-2); }
+    .lesson-nav .n {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: .75rem;
+      font-weight: 800;
+    }
+    .lesson-nav a.active .n { color: #06101c; background: var(--green); border-color: transparent; }
+
+    .lesson-content { display: grid; gap: 82px; min-width: 0; }
+    .lesson-section { scroll-margin-top: 96px; }
+    .section-kicker { color: var(--green); font-weight: 800; font-size: .82rem; letter-spacing: .08em; text-transform: uppercase; }
+    h2 { margin: 9px 0 14px; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.02; letter-spacing: -.035em; }
+    h3 { margin: 0; font-size: 1.08rem; }
+    .section-intro { max-width: 830px; margin: 0; color: var(--muted); font-size: 1.08rem; line-height: 1.72; }
+
+    .panel {
+      margin-top: 26px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.018), transparent), var(--surface);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .panel-head { padding: 22px 24px 0; }
+    .panel-head p { margin: 7px 0 0; color: var(--muted); line-height: 1.55; }
+    .panel-body { padding: 22px 24px 24px; }
+
+    .concept-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 24px; }
+    .concept-card {
+      min-height: 170px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface);
+    }
+    .concept-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 17px;
+      border-radius: 12px;
+      background: rgba(111,168,255,.12);
+      color: #c7dcff;
+      font-weight: 900;
+    }
+    .concept-card p { margin: 9px 0 0; color: var(--muted); line-height: 1.55; font-size: .93rem; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    .flow-box {
+      min-height: 135px;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface-2);
+      text-align: center;
+    }
+    .flow-box strong { display: block; font-size: 1.05rem; }
+    .flow-box span { display: block; margin-top: 8px; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+    .flow-arrow { color: var(--blue); font-size: 1.7rem; }
+
+    .callout {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border: 1px solid rgba(110,231,183,.30);
+      border-radius: 15px;
+      background: rgba(110,231,183,.06);
+      color: #d9fff0;
+      line-height: 1.62;
+    }
+    .callout.warning { border-color: rgba(255,209,102,.31); background: rgba(255,209,102,.06); color: #fff2c7; }
+
+    .linear-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(340px, 1.1fr); gap: 18px; }
+    .equation-card {
+      display: grid;
+      align-content: center;
+      min-height: 315px;
+      padding: 26px;
+      border: 1px solid var(--border);
+      border-radius: 19px;
+      background: var(--surface-2);
+    }
+    .big-equation { font-size: clamp(2.2rem, 6vw, 4.5rem); color: var(--green); letter-spacing: -.04em; }
+    .equation-card p { color: var(--muted); line-height: 1.6; }
+    .term-list { display: grid; gap: 10px; margin-top: 10px; }
+    .term-list div { display: grid; grid-template-columns: 50px 1fr; gap: 12px; align-items: start; }
+    .term-list code { color: #c7dcff; font-size: 1rem; }
+    .term-list span { color: var(--muted); line-height: 1.48; }
+
+    .canvas-wrap { min-width: 0; }
+    canvas { display: block; width: 100%; background: #081321; border-radius: 16px; }
+    #linearCanvas { aspect-ratio: 16 / 10; }
+    #trainingCanvas { aspect-ratio: 16 / 10; }
+    #lossCanvas { aspect-ratio: 16 / 7; }
+
+    .sliders { display: grid; gap: 14px; margin-top: 15px; }
+    .field { display: grid; gap: 7px; }
+    label { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .88rem; }
+    input[type="range"] { width: 100%; accent-color: var(--blue); }
+    input[type="number"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #081321;
+      color: var(--text);
+      outline: none;
+    }
+    input[type="number"]:focus { border-color: var(--blue); }
+
+    .neuron-anatomy {
+      display: grid;
+      grid-template-columns: minmax(160px,.75fr) 86px minmax(240px,1fr) 86px minmax(160px,.75fr);
+      gap: 10px;
+      align-items: center;
+    }
+    .anatomy-box, .anatomy-neuron {
+      min-height: 160px;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      text-align: center;
+    }
+    .anatomy-box { border-radius: 20px; }
+    .anatomy-neuron {
+      min-height: 225px;
+      border-radius: 50%;
+      border-color: rgba(111,168,255,.55);
+      background: radial-gradient(circle at 34% 25%, rgba(111,168,255,.25), transparent 60%), var(--surface-2);
+    }
+    .anatomy-neuron .formula-stack { display: grid; gap: 10px; }
+    .anatomy-neuron strong { font-size: 1.35rem; }
+    .anatomy-box small, .anatomy-neuron small { display: block; margin-top: 7px; color: var(--muted); line-height: 1.4; }
+    .anatomy-arrow { position: relative; height: 2px; background: var(--blue); }
+    .anatomy-arrow::after {
+      content: "";
+      position: absolute;
+      right: -1px;
+      top: 50%;
+      width: 10px;
+      height: 10px;
+      border-top: 2px solid var(--blue);
+      border-right: 2px solid var(--blue);
+      transform: translateY(-50%) rotate(45deg);
+    }
+    .arrow-note { position: absolute; top: -31px; left: 50%; transform: translateX(-50%); color: #c7dcff; white-space: nowrap; font-size: .82rem; }
+
+    .training-purpose { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .before-after {
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface-2);
+    }
+    .before-after h3 { margin-bottom: 11px; }
+    .before-after code { display: block; margin-top: 12px; padding: 11px; border-radius: 11px; background: #081321; color: var(--green); font-size: 1rem; }
+    .before-after p { margin: 0; color: var(--muted); line-height: 1.55; }
+
+    .training-steps { display: grid; gap: 10px; margin-top: 18px; }
+    .training-step {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 13px;
+      padding: 15px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: rgba(255,255,255,.018);
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+    .training-step.active { border-color: var(--blue); background: rgba(111,168,255,.07); }
+    .training-step .step-number {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--surface-3);
+      color: #c7dcff;
+      font-weight: 900;
+    }
+    .training-step p { margin: 6px 0 0; color: var(--muted); line-height: 1.48; font-size: .92rem; }
+    .walkthrough-controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .calculation-box {
+      margin-top: 16px;
+      min-height: 92px;
+      padding: 16px;
+      border: 1px solid rgba(111,168,255,.3);
+      border-radius: 15px;
+      background: #081321;
+      color: #d9e8ff;
+      line-height: 1.65;
+      overflow-x: auto;
+    }
+
+    .demo-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); gap: 18px; }
+    .chart-card, .control-card {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .chart-card { padding: 14px; }
+    .control-card { padding: 18px; display: grid; align-content: start; gap: 16px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 3px 3px 12px; color: var(--muted); font-size: .83rem; }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .swatch { width: 18px; height: 3px; border-radius: 99px; }
+    .target { background: var(--green); }
+    .model { background: var(--blue); }
+    .data { width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); }
+
+    .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .metric { padding: 13px; border: 1px solid var(--border); border-radius: 13px; background: #0a1625; }
+    .metric span { display: block; color: var(--muted); font-size: .76rem; }
+    .metric strong { display: block; margin-top: 6px; font-family: "SFMono-Regular", Consolas, monospace; font-size: .98rem; overflow-wrap: anywhere; }
+    .button-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .status {
+      padding: 13px 14px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: #081321;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.5;
+    }
+    .status strong { color: var(--text); }
+
+    .history-wrap { margin-top: 18px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 600px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: right; font-size: .86rem; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 700; }
+    td { font-family: "SFMono-Regular", Consolas, monospace; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .inference-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; margin-top: 16px; }
+    .result-box {
+      margin-top: 12px;
+      padding: 15px;
+      border: 1px solid rgba(110,231,183,.32);
+      border-radius: 14px;
+      background: rgba(110,231,183,.06);
+      color: #ddfff2;
+      line-height: 1.55;
+    }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 24px; }
+    .summary-card { padding: 20px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+    .summary-card strong { color: var(--green); }
+    .summary-card p { margin: 8px 0 0; color: var(--muted); line-height: 1.55; }
+
+    footer { margin-top: 70px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--muted); font-size: .86rem; text-align: center; }
+
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr; min-height: auto; }
+      .hero-visual { min-height: 360px; }
+      .lesson-layout { grid-template-columns: 1fr; }
+      .lesson-nav {
+        position: sticky;
+        top: 65px;
+        z-index: 15;
+        display: flex;
+        overflow-x: auto;
+        border-radius: 14px;
+      }
+      .lesson-nav a { min-width: 168px; }
+      .concept-grid, .summary-grid { grid-template-columns: 1fr 1fr; }
+      .linear-grid, .demo-grid { grid-template-columns: 1fr; }
+      .neuron-anatomy { grid-template-columns: 1fr; }
+      .anatomy-arrow { width: 2px; height: 50px; justify-self: center; }
+      .anatomy-arrow::after { right: 50%; top: auto; bottom: -1px; transform: translateX(50%) rotate(135deg); }
+      .arrow-note { top: 50%; left: 18px; transform: translateY(-50%); }
+    }
+
+    @media (max-width: 660px) {
+      .page { width: min(100% - 18px, 1240px); padding-top: 28px; }
+      .topbar-inner { width: min(100% - 18px, 1240px); }
+      .top-links a:first-child { display: none; }
+      .hero { gap: 26px; padding-top: 18px; }
+      .hero-visual { min-height: 500px; }
+      .mini-network { grid-template-columns: 1fr; width: min(85%, 360px); }
+      .mini-arrow { width: 2px; height: 42px; justify-self: center; }
+      .mini-arrow::after { right: 50%; top: auto; bottom: -1px; transform: translateX(50%) rotate(135deg); }
+      .floating-tag { display: none; }
+      .lesson-content { gap: 62px; }
+      .concept-grid, .summary-grid, .training-purpose { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-arrow { transform: rotate(90deg); justify-self: center; }
+      .panel-head { padding: 18px 17px 0; }
+      .panel-body { padding: 18px 17px 19px; }
+      .button-grid, .metrics { grid-template-columns: 1fr; }
+      .inference-row { grid-template-columns: 1fr; }
+      h1 { font-size: clamp(2.7rem, 15vw, 4.6rem); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark">ML</span><span>ML Playground</span></div>
+      <nav class="top-links" aria-label="Navegação principal">
+        <a href="#inicio">Versão guiada</a>
+        <a href="index.html">Abrir laboratório original ↗</a>
+      </nav>
+    </div>
+    <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
+  </header>
+
+  <main class="page" id="inicio">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Experimento 01 · versão passo a passo</div>
+        <h1>Como um neurônio aprende?</h1>
+        <p class="hero-copy">
+          Nesta página, vamos partir do zero. Primeiro entendemos o panorama geral, depois abrimos o neurônio por dentro,
+          acompanhamos o treinamento e, por fim, vemos a função aprendida evoluir época após época.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#rede-neural">Começar a explicação</a>
+          <a class="button" href="#demonstracao">Ir direto à demonstração</a>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-label="Representação de uma rede neural mínima">
+        <span class="floating-tag tag-a">A menor rede possível para este problema</span>
+        <span class="floating-tag tag-b">1 peso + 1 viés = 2 parâmetros</span>
+        <div class="mini-network">
+          <div class="mini-box"><div><strong>x</strong><small>um número entra</small></div></div>
+          <div class="mini-arrow"></div>
+          <div class="mini-neuron"><div><strong>ŷ = wx + b</strong><small>o neurônio calcula</small></div></div>
+          <div class="mini-arrow"></div>
+          <div class="mini-box"><div><strong>ŷ</strong><small>uma previsão sai</small></div></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="lesson-layout">
+      <nav class="lesson-nav" aria-label="Etapas da aula">
+        <a href="#rede-neural" data-section="rede-neural"><span class="n">1</span><span>O que é uma rede neural?</span></a>
+        <a href="#funcao-linear" data-section="funcao-linear"><span class="n">2</span><span>Por que uma função linear?</span></a>
+        <a href="#neuronio" data-section="neuronio"><span class="n">3</span><span>Como funciona o neurônio?</span></a>
+        <a href="#treinamento" data-section="treinamento"><span class="n">4</span><span>Como acontece o treino?</span></a>
+        <a href="#demonstracao" data-section="demonstracao"><span class="n">5</span><span>Evolução ao longo das épocas</span></a>
+      </nav>
+
+      <div class="lesson-content">
+        <section class="lesson-section" id="rede-neural">
+          <div class="section-kicker">Etapa 1</div>
+          <h2>O que é uma rede neural?</h2>
+          <p class="section-intro">
+            Uma rede neural é um modelo matemático que recebe informações, faz cálculos e produz uma resposta.
+            Durante o treinamento, ela ajusta números internos para que suas respostas fiquem progressivamente melhores.
+          </p>
+
+          <div class="concept-grid">
+            <article class="concept-card">
+              <div class="concept-icon">1</div>
+              <h3>Entrada</h3>
+              <p>É a informação que entregamos ao modelo. No nosso exemplo, será um único número: <span class="mono">x</span>.</p>
+            </article>
+            <article class="concept-card">
+              <div class="concept-icon">2</div>
+              <h3>Processamento</h3>
+              <p>O neurônio combina a entrada com seus parâmetros internos: o peso <span class="mono">w</span> e o viés <span class="mono">b</span>.</p>
+            </article>
+            <article class="concept-card">
+              <div class="concept-icon">3</div>
+              <h3>Saída</h3>
+              <p>É a previsão produzida. Usamos o símbolo <span class="mono">ŷ</span> para distinguir a previsão do valor correto <span class="mono">y</span>.</p>
+            </article>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>O panorama geral</h3>
+              <p>A estrutura pode ser pequena como esta ou ter bilhões de parâmetros. A lógica básica continua parecida.</p>
+            </div>
+            <div class="panel-body">
+              <div class="flow">
+                <div class="flow-box"><div><strong>Recebe dados</strong><span>números, imagens, texto, áudio ou outras representações</span></div></div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-box"><div><strong>Aplica cálculos</strong><span>pesos e vieses transformam as informações recebidas</span></div></div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-box"><div><strong>Produz uma resposta</strong><span>uma estimativa, categoria, ação ou próximo token</span></div></div>
+              </div>
+              <div class="callout">
+                <strong>O ponto central:</strong> a rede não precisa receber a regra pronta. Ela pode ajustar seus parâmetros observando exemplos de entrada e resposta correta.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="funcao-linear">
+          <div class="section-kicker">Etapa 2</div>
+          <h2>O que é uma função linear — e por que começar por ela?</h2>
+          <p class="section-intro">
+            Uma função é apenas uma regra que transforma uma entrada em uma saída. Escolhemos a regra
+            <span class="mono">y = 2x</span> porque ela é simples, previsível e permite enxergar claramente o que a rede está aprendendo.
+          </p>
+
+          <div class="panel">
+            <div class="panel-body">
+              <div class="linear-grid">
+                <div class="equation-card">
+                  <div class="big-equation mono">y = 2x</div>
+                  <p>Para qualquer número de entrada, a saída correta é o dobro.</p>
+                  <div class="term-list">
+                    <div><code>x</code><span>é o número que entra.</span></div>
+                    <div><code>2</code><span>é o multiplicador da função, também chamado de inclinação.</span></div>
+                    <div><code>y</code><span>é o resultado correto.</span></div>
+                  </div>
+                </div>
+                <div class="canvas-wrap">
+                  <canvas id="linearCanvas" width="900" height="560" aria-label="Gráfico interativo de uma função linear"></canvas>
+                  <div class="sliders">
+                    <div class="field">
+                      <label for="slopeSlider"><span>Inclinação w</span><strong id="slopeValue">2,0</strong></label>
+                      <input id="slopeSlider" type="range" min="-3" max="3" step="0.1" value="2" />
+                    </div>
+                    <div class="field">
+                      <label for="biasSlider"><span>Viés b</span><strong id="biasDemoValue">0,0</strong></label>
+                      <input id="biasSlider" type="range" min="-4" max="4" step="0.1" value="0" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="callout warning">
+                Começamos por uma função linear porque um único neurônio, sem camada oculta, já consegue representá-la.
+                Assim, toda a atenção fica no treinamento — não na complexidade da arquitetura.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="neuronio">
+          <div class="section-kicker">Etapa 3</div>
+          <h2>O que é um neurônio artificial?</h2>
+          <p class="section-intro">
+            Neste exemplo, o neurônio é uma pequena calculadora. Ele multiplica a entrada por um peso, soma um viés e devolve o resultado.
+            O que será aprendido durante o treinamento são justamente o peso e o viés.
+          </p>
+
+          <div class="panel">
+            <div class="panel-body">
+              <div class="neuron-anatomy">
+                <div class="anatomy-box"><div><strong class="mono">x</strong><small>entrada fornecida à rede</small></div></div>
+                <div class="anatomy-arrow"><span class="arrow-note mono">× w</span></div>
+                <div class="anatomy-neuron">
+                  <div class="formula-stack">
+                    <strong class="mono">ŷ = wx + b</strong>
+                    <small>multiplica pelo peso<br />e soma o viés</small>
+                  </div>
+                </div>
+                <div class="anatomy-arrow"></div>
+                <div class="anatomy-box"><div><strong class="mono">ŷ</strong><small>previsão do neurônio</small></div></div>
+              </div>
+
+              <div class="concept-grid">
+                <article class="concept-card">
+                  <div class="concept-icon">w</div>
+                  <h3>Peso</h3>
+                  <p>Controla o quanto a saída muda quando a entrada muda. Para aprender <span class="mono">y = 2x</span>, o peso deve se aproximar de 2.</p>
+                </article>
+                <article class="concept-card">
+                  <div class="concept-icon">b</div>
+                  <h3>Viés</h3>
+                  <p>Desloca a resposta para cima ou para baixo. Como nossa função passa pela origem, o viés correto é 0.</p>
+                </article>
+                <article class="concept-card">
+                  <div class="concept-icon">ŷ</div>
+                  <h3>Previsão</h3>
+                  <p>É a resposta atual da rede. No início pode estar errada; o treinamento ajusta os parâmetros para melhorá-la.</p>
+                </article>
+              </div>
+
+              <div class="callout">
+                Se o neurônio estiver com <span class="mono">w = 0,5</span> e <span class="mono">b = 1</span>, então para <span class="mono">x = 3</span> ele prevê
+                <span class="mono">ŷ = 0,5 × 3 + 1 = 2,5</span>. A resposta correta seria 6, então ainda há bastante o que aprender.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="treinamento">
+          <div class="section-kicker">Etapa 4</div>
+          <h2>Para que serve o treinamento?</h2>
+          <p class="section-intro">
+            Treinar significa procurar valores de peso e viés que façam as previsões se aproximarem das respostas corretas.
+            A rede começa sem saber a regra e melhora por meio de pequenos ajustes repetidos.
+          </p>
+
+          <div class="panel">
+            <div class="panel-body">
+              <div class="training-purpose">
+                <article class="before-after">
+                  <h3>Antes do treinamento</h3>
+                  <p>Os parâmetros começam aleatórios. A função do neurônio pode estar longe da função desejada.</p>
+                  <code>ŷ = 0,5x + 1</code>
+                </article>
+                <article class="before-after">
+                  <h3>Depois do treinamento</h3>
+                  <p>Após várias correções, peso e viés se aproximam dos valores que explicam os exemplos.</p>
+                  <code>ŷ ≈ 2x + 0</code>
+                </article>
+              </div>
+
+              <div class="training-steps" id="trainingSteps">
+                <article class="training-step active" data-step="0">
+                  <div class="step-number">1</div>
+                  <div><h3>Forward pass</h3><p>A rede usa os parâmetros atuais para fazer uma previsão.</p></div>
+                </article>
+                <article class="training-step" data-step="1">
+                  <div class="step-number">2</div>
+                  <div><h3>Cálculo da perda</h3><p>Comparamos a previsão com a resposta correta para medir o tamanho do erro.</p></div>
+                </article>
+                <article class="training-step" data-step="2">
+                  <div class="step-number">3</div>
+                  <div><h3>Cálculo dos gradientes</h3><p>Descobrimos em qual direção peso e viés devem mudar para reduzir a perda.</p></div>
+                </article>
+                <article class="training-step" data-step="3">
+                  <div class="step-number">4</div>
+                  <div><h3>Atualização dos parâmetros</h3><p>Aplicamos uma pequena correção controlada pela taxa de aprendizado.</p></div>
+                </article>
+                <article class="training-step" data-step="4">
+                  <div class="step-number">5</div>
+                  <div><h3>Repetição</h3><p>Uma passagem completa pelos exemplos é uma época. Repetimos até o modelo convergir.</p></div>
+                </article>
+              </div>
+
+              <div class="walkthrough-controls">
+                <button id="previousTrainingStep">← Voltar</button>
+                <button class="primary" id="nextTrainingStep">Próxima etapa →</button>
+                <button class="secondary" id="restartTrainingSteps">Recomeçar</button>
+              </div>
+              <div class="calculation-box mono" id="calculationBox"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="demonstracao">
+          <div class="section-kicker">Etapa 5</div>
+          <h2>Agora observe a rede evoluir</h2>
+          <p class="section-intro">
+            A linha verde é a função correta. A linha azul é a função produzida pelo neurônio com os parâmetros atuais.
+            Conforme as épocas avançam, a linha azul deve se aproximar da verde e a perda deve cair.
+          </p>
+
+          <div class="panel">
+            <div class="panel-body">
+              <div class="demo-grid">
+                <div class="chart-card">
+                  <div class="legend" aria-hidden="true">
+                    <span><i class="swatch target"></i> Alvo: y = 2x</span>
+                    <span><i class="swatch model"></i> Modelo: ŷ = wx + b</span>
+                    <span><i class="swatch data"></i> Exemplos</span>
+                  </div>
+                  <canvas id="trainingCanvas" width="980" height="620" aria-label="Evolução da função aprendida"></canvas>
+                </div>
+
+                <aside class="control-card">
+                  <div class="metrics" aria-live="polite">
+                    <div class="metric"><span>Época</span><strong id="epochValue">0</strong></div>
+                    <div class="metric"><span>Perda média</span><strong id="lossValue">0</strong></div>
+                    <div class="metric"><span>Peso w</span><strong id="weightValue">0</strong></div>
+                    <div class="metric"><span>Viés b</span><strong id="biasValue">0</strong></div>
+                  </div>
+
+                  <div class="button-grid">
+                    <button class="primary" id="toggleTraining">Iniciar</button>
+                    <button id="oneEpoch">+1 época</button>
+                    <button id="tenEpochs">+10 épocas</button>
+                    <button id="resetModel">Reiniciar</button>
+                  </div>
+
+                  <div class="field">
+                    <label for="learningRate"><span>Taxa de aprendizado</span><strong id="learningRateValue">0,010</strong></label>
+                    <input id="learningRate" type="range" min="0.001" max="0.03" step="0.001" value="0.01" />
+                  </div>
+                  <div class="field">
+                    <label for="trainingSpeed"><span>Velocidade</span><strong id="trainingSpeedValue">10 épocas/s</strong></label>
+                    <input id="trainingSpeed" type="range" min="1" max="60" step="1" value="10" />
+                  </div>
+
+                  <div class="status" id="trainingStatus"><strong>Pronto.</strong> Reinicie para sortear parâmetros e comece o treinamento.</div>
+                </aside>
+              </div>
+
+              <div class="panel" style="margin-top:18px; box-shadow:none;">
+                <div class="panel-head">
+                  <h3>Perda ao longo das épocas</h3>
+                  <p>Quanto menor a perda, mais próximas estão as previsões das respostas corretas.</p>
+                </div>
+                <div class="panel-body">
+                  <canvas id="lossCanvas" width="980" height="420" aria-label="Gráfico da perda ao longo das épocas"></canvas>
+                </div>
+              </div>
+
+              <div class="panel" style="margin-top:18px; box-shadow:none;">
+                <div class="panel-head">
+                  <h3>Marcos do treinamento</h3>
+                  <p>A tabela registra alguns momentos para deixar visível como peso, viés e perda evoluem.</p>
+                </div>
+                <div class="panel-body">
+                  <div class="history-wrap">
+                    <table>
+                      <thead><tr><th>Momento</th><th>Época</th><th>Peso w</th><th>Viés b</th><th>Perda</th></tr></thead>
+                      <tbody id="historyBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel" style="margin-top:18px; box-shadow:none;">
+                <div class="panel-head">
+                  <h3>Teste de inferência</h3>
+                  <p>Depois do treinamento, a rede não calcula erro nem gradiente. Ela apenas aplica a fórmula aprendida.</p>
+                </div>
+                <div class="panel-body">
+                  <div class="inference-row">
+                    <div class="field">
+                      <label for="inferenceInput">Digite um novo valor de x</label>
+                      <input id="inferenceInput" type="number" value="7" step="0.5" />
+                    </div>
+                    <button id="runInference">Calcular previsão</button>
+                  </div>
+                  <div class="result-box mono" id="inferenceResult">ŷ = w × 7 + b</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-grid">
+            <article class="summary-card"><strong>Treinamento</strong><p>É a fase cara e repetitiva: prever, medir o erro, calcular gradientes e ajustar parâmetros.</p></article>
+            <article class="summary-card"><strong>Inferência</strong><p>É a fase direta: usar os parâmetros aprendidos para calcular uma nova resposta.</p></article>
+            <article class="summary-card"><strong>Aprendizado</strong><p>Neste caso, aprender significa encontrar aproximadamente <span class="mono">w = 2</span> e <span class="mono">b = 0</span>.</p></article>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <footer>ML Playground · Um único neurônio, sem camada oculta, aprendendo uma função linear no navegador.</footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    const trainingData = [
+      { x: -4, y: -8 }, { x: -3, y: -6 }, { x: -2, y: -4 },
+      { x: -1, y: -2 }, { x: 0, y: 0 }, { x: 1, y: 2 },
+      { x: 2, y: 4 }, { x: 3, y: 6 }, { x: 4, y: 8 }
+    ];
+
+    const state = {
+      weight: 0,
+      bias: 0,
+      loss: 0,
+      epoch: 0,
+      running: false,
+      timer: null,
+      history: [],
+      checkpoints: [],
+      walkthroughStep: 0
+    };
+
+    const el = {
+      readingProgress: document.getElementById("readingProgress"),
+      lessonLinks: [...document.querySelectorAll(".lesson-nav a")],
+      lessonSections: [...document.querySelectorAll(".lesson-section")],
+      linearCanvas: document.getElementById("linearCanvas"),
+      slopeSlider: document.getElementById("slopeSlider"),
+      biasSlider: document.getElementById("biasSlider"),
+      slopeValue: document.getElementById("slopeValue"),
+      biasDemoValue: document.getElementById("biasDemoValue"),
+      trainingSteps: [...document.querySelectorAll(".training-step")],
+      previousTrainingStep: document.getElementById("previousTrainingStep"),
+      nextTrainingStep: document.getElementById("nextTrainingStep"),
+      restartTrainingSteps: document.getElementById("restartTrainingSteps"),
+      calculationBox: document.getElementById("calculationBox"),
+      trainingCanvas: document.getElementById("trainingCanvas"),
+      lossCanvas: document.getElementById("lossCanvas"),
+      epochValue: document.getElementById("epochValue"),
+      lossValue: document.getElementById("lossValue"),
+      weightValue: document.getElementById("weightValue"),
+      biasValue: document.getElementById("biasValue"),
+      toggleTraining: document.getElementById("toggleTraining"),
+      oneEpoch: document.getElementById("oneEpoch"),
+      tenEpochs: document.getElementById("tenEpochs"),
+      resetModel: document.getElementById("resetModel"),
+      learningRate: document.getElementById("learningRate"),
+      learningRateValue: document.getElementById("learningRateValue"),
+      trainingSpeed: document.getElementById("trainingSpeed"),
+      trainingSpeedValue: document.getElementById("trainingSpeedValue"),
+      trainingStatus: document.getElementById("trainingStatus"),
+      historyBody: document.getElementById("historyBody"),
+      inferenceInput: document.getElementById("inferenceInput"),
+      runInference: document.getElementById("runInference"),
+      inferenceResult: document.getElementById("inferenceResult")
+    };
+
+    function format(value, digits = 4) {
+      if (!Number.isFinite(value)) return "—";
+      return value.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    function predict(x) { return state.weight * x + state.bias; }
+
+    function calculateLoss() {
+      return trainingData.reduce((sum, sample) => {
+        const error = predict(sample.x) - sample.y;
+        return sum + error * error;
+      }, 0) / trainingData.length;
+    }
+
+    function calculateGradients() {
+      const n = trainingData.length;
+      let gradientW = 0;
+      let gradientB = 0;
+      for (const sample of trainingData) {
+        const error = predict(sample.x) - sample.y;
+        gradientW += (2 / n) * error * sample.x;
+        gradientB += (2 / n) * error;
+      }
+      return { gradientW, gradientB };
+    }
+
+    function recordHistory(forceCheckpoint = false) {
+      state.history.push({ epoch: state.epoch, loss: state.loss });
+      if (state.history.length > 600) state.history.shift();
+
+      const shouldCheckpoint = forceCheckpoint || state.epoch === 0 || state.epoch === 1 || state.epoch === 5 || state.epoch === 10 || state.epoch % 25 === 0 || state.loss < 1e-7;
+      const alreadyRecorded = state.checkpoints.some(item => item.epoch === state.epoch);
+      if (shouldCheckpoint && !alreadyRecorded) {
+        state.checkpoints.push({
+          epoch: state.epoch,
+          weight: state.weight,
+          bias: state.bias,
+          loss: state.loss
+        });
+        if (state.checkpoints.length > 12) state.checkpoints.shift();
+      }
+    }
+
+    function trainOneEpoch(renderAfter = true) {
+      const { gradientW, gradientB } = calculateGradients();
+      const rate = Number(el.learningRate.value);
+      state.weight -= rate * gradientW;
+      state.bias -= rate * gradientB;
+      state.epoch += 1;
+      state.loss = calculateLoss();
+      recordHistory();
+
+      if (!Number.isFinite(state.loss) || state.loss > 1e12) {
+        stopTraining();
+        el.trainingStatus.innerHTML = "<strong>Treinamento instável.</strong> Reduza a taxa de aprendizado e reinicie.";
+      } else if (state.loss < 1e-8) {
+        recordHistory(true);
+        stopTraining();
+        el.trainingStatus.innerHTML = "<strong>Convergiu.</strong> A função aprendida está praticamente sobre a função correta.";
+      } else {
+        el.trainingStatus.innerHTML = `<strong>Treinando.</strong> A época ${state.epoch} terminou com perda ${format(state.loss, 6)}.`;
+      }
+
+      if (renderAfter) renderTraining();
+    }
+
+    function resetModel() {
+      stopTraining();
+      state.weight = Math.random() * 3 - 0.5;
+      state.bias = Math.random() * 4 - 2;
+      state.epoch = 0;
+      state.loss = calculateLoss();
+      state.history = [];
+      state.checkpoints = [];
+      recordHistory(true);
+      el.trainingStatus.innerHTML = "<strong>Reiniciado.</strong> O neurônio recebeu novos parâmetros aleatórios.";
+      renderTraining();
+      runInference();
+    }
+
+    function startTraining() {
+      if (state.running) return;
+      state.running = true;
+      el.toggleTraining.textContent = "Pausar";
+      scheduleTraining();
+    }
+
+    function stopTraining() {
+      state.running = false;
+      el.toggleTraining.textContent = "Iniciar";
+      if (state.timer !== null) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+    }
+
+    function scheduleTraining() {
+      if (!state.running) return;
+      if (state.timer !== null) clearInterval(state.timer);
+      const speed = Number(el.trainingSpeed.value);
+      state.timer = setInterval(() => trainOneEpoch(true), 1000 / speed);
+    }
+
+    function toggleTraining() {
+      if (state.running) {
+        stopTraining();
+        el.trainingStatus.innerHTML = "<strong>Pausado.</strong> Os parâmetros atuais foram preservados.";
+      } else {
+        startTraining();
+      }
+    }
+
+    function runTenEpochs() {
+      stopTraining();
+      for (let i = 0; i < 10 && state.loss >= 1e-8; i += 1) trainOneEpoch(false);
+      renderTraining();
+    }
+
+    function runInference() {
+      const x = Number(el.inferenceInput.value);
+      if (!Number.isFinite(x)) {
+        el.inferenceResult.textContent = "Digite um número válido.";
+        return;
+      }
+      const output = predict(x);
+      const target = 2 * x;
+      el.inferenceResult.innerHTML = `ŷ = ${format(state.weight, 4)} × ${format(x, 2)} + ${format(state.bias, 4)} = <strong>${format(output, 4)}</strong><br><span style="color:var(--muted)">Valor correto pela função y = 2x: ${format(target, 4)}</span>`;
+    }
+
+    function setupCanvas(canvas) {
+      const context = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const requiredWidth = Math.max(1, Math.round(width * dpr));
+      const requiredHeight = Math.max(1, Math.round(height * dpr));
+      if (canvas.width !== requiredWidth || canvas.height !== requiredHeight) {
+        canvas.width = requiredWidth;
+        canvas.height = requiredHeight;
+      }
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.clearRect(0, 0, width, height);
+      return { context, width, height };
+    }
+
+    function drawAxes(context, width, height, ranges) {
+      const padding = { left: 46, right: 18, top: 18, bottom: 34 };
+      const plotWidth = width - padding.left - padding.right;
+      const plotHeight = height - padding.top - padding.bottom;
+      const sx = x => padding.left + ((x - ranges.xMin) / (ranges.xMax - ranges.xMin)) * plotWidth;
+      const sy = y => padding.top + ((ranges.yMax - y) / (ranges.yMax - ranges.yMin)) * plotHeight;
+
+      context.strokeStyle = "#203552";
+      context.fillStyle = "#8294ae";
+      context.lineWidth = 1;
+      context.font = "11px system-ui";
+
+      for (let x = Math.ceil(ranges.xMin); x <= ranges.xMax; x += 1) {
+        context.beginPath();
+        context.moveTo(sx(x), padding.top);
+        context.lineTo(sx(x), padding.top + plotHeight);
+        context.stroke();
+        if (x !== 0) context.fillText(String(x), sx(x) - 3, sy(0) + 17);
+      }
+      for (let y = Math.ceil(ranges.yMin / 2) * 2; y <= ranges.yMax; y += 2) {
+        context.beginPath();
+        context.moveTo(padding.left, sy(y));
+        context.lineTo(padding.left + plotWidth, sy(y));
+        context.stroke();
+        if (y !== 0) context.fillText(String(y), padding.left - 31, sy(y) + 4);
+      }
+
+      context.strokeStyle = "#60728d";
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.moveTo(sx(0), padding.top);
+      context.lineTo(sx(0), padding.top + plotHeight);
+      context.moveTo(padding.left, sy(0));
+      context.lineTo(padding.left + plotWidth, sy(0));
+      context.stroke();
+      return { sx, sy, padding, plotWidth, plotHeight };
+    }
+
+    function drawLine(context, sx, sy, xMin, xMax, fn, color, width = 3) {
+      context.beginPath();
+      context.strokeStyle = color;
+      context.lineWidth = width;
+      context.lineCap = "round";
+      const steps = 180;
+      for (let index = 0; index <= steps; index += 1) {
+        const x = xMin + ((xMax - xMin) * index) / steps;
+        const y = fn(x);
+        if (index === 0) context.moveTo(sx(x), sy(y));
+        else context.lineTo(sx(x), sy(y));
+      }
+      context.stroke();
+    }
+
+    function drawLinearDemo() {
+      const { context, width, height } = setupCanvas(el.linearCanvas);
+      const ranges = { xMin: -5, xMax: 5, yMin: -11, yMax: 11 };
+      const { sx, sy } = drawAxes(context, width, height, ranges);
+      const slope = Number(el.slopeSlider.value);
+      const bias = Number(el.biasSlider.value);
+      drawLine(context, sx, sy, ranges.xMin, ranges.xMax, x => slope * x + bias, "#6ee7b7", 3.2);
+      el.slopeValue.textContent = format(slope, 1);
+      el.biasDemoValue.textContent = format(bias, 1);
+    }
+
+    function drawTrainingGraph() {
+      const { context, width, height } = setupCanvas(el.trainingCanvas);
+      const ranges = { xMin: -5, xMax: 5, yMin: -11, yMax: 11 };
+      const { sx, sy } = drawAxes(context, width, height, ranges);
+      drawLine(context, sx, sy, ranges.xMin, ranges.xMax, x => 2 * x, "#6ee7b7", 3.2);
+      drawLine(context, sx, sy, ranges.xMin, ranges.xMax, x => predict(x), "#6fa8ff", 3.2);
+      context.fillStyle = "#ffd166";
+      for (const sample of trainingData) {
+        context.beginPath();
+        context.arc(sx(sample.x), sy(sample.y), 4.5, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+
+    function drawLossGraph() {
+      const { context, width, height } = setupCanvas(el.lossCanvas);
+      const padding = { left: 52, right: 18, top: 18, bottom: 34 };
+      const plotWidth = width - padding.left - padding.right;
+      const plotHeight = height - padding.top - padding.bottom;
+      const history = state.history.length ? state.history : [{ epoch: 0, loss: state.loss }];
+      const xMin = history[0].epoch;
+      const xMax = Math.max(xMin + 1, history[history.length - 1].epoch);
+      const maxLoss = Math.max(...history.map(item => item.loss), 0.0001);
+      const minLoss = Math.max(Math.min(...history.map(item => item.loss)), 1e-10);
+      const logMax = Math.log10(maxLoss);
+      const logMin = Math.min(Math.log10(minLoss), logMax - 1);
+      const sx = epoch => padding.left + ((epoch - xMin) / (xMax - xMin)) * plotWidth;
+      const sy = loss => {
+        const logLoss = Math.log10(Math.max(loss, 1e-10));
+        return padding.top + ((logMax - logLoss) / (logMax - logMin)) * plotHeight;
+      };
+
+      context.strokeStyle = "#203552";
+      context.fillStyle = "#8294ae";
+      context.lineWidth = 1;
+      context.font = "11px system-ui";
+      for (let i = 0; i <= 4; i += 1) {
+        const y = padding.top + (plotHeight * i) / 4;
+        context.beginPath();
+        context.moveTo(padding.left, y);
+        context.lineTo(padding.left + plotWidth, y);
+        context.stroke();
+        const logValue = logMax - ((logMax - logMin) * i) / 4;
+        context.fillText(Math.pow(10, logValue).toExponential(1), 4, y + 4);
+      }
+      for (let i = 0; i <= 5; i += 1) {
+        const epoch = xMin + ((xMax - xMin) * i) / 5;
+        const x = sx(epoch);
+        context.beginPath();
+        context.moveTo(x, padding.top);
+        context.lineTo(x, padding.top + plotHeight);
+        context.stroke();
+        context.fillText(String(Math.round(epoch)), x - 6, height - 10);
+      }
+
+      context.beginPath();
+      context.strokeStyle = "#bd93f9";
+      context.lineWidth = 2.6;
+      context.lineJoin = "round";
+      history.forEach((item, index) => {
+        const x = sx(item.epoch);
+        const y = sy(item.loss);
+        if (index === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      });
+      context.stroke();
+    }
+
+    function renderHistoryTable() {
+      const labels = new Map([[0, "Início"], [1, "1ª correção"], [5, "Primeiros ajustes"], [10, "10 épocas"]]);
+      el.historyBody.innerHTML = state.checkpoints.map((item, index) => {
+        const moment = labels.get(item.epoch) || (index === state.checkpoints.length - 1 && item.loss < 1e-7 ? "Convergência" : `Marco ${index + 1}`);
+        return `<tr><td>${moment}</td><td>${item.epoch.toLocaleString("pt-BR")}</td><td>${format(item.weight, 6)}</td><td>${format(item.bias, 6)}</td><td>${format(item.loss, 8)}</td></tr>`;
+      }).join("");
+    }
+
+    function renderTraining() {
+      el.epochValue.textContent = state.epoch.toLocaleString("pt-BR");
+      el.lossValue.textContent = format(state.loss, 7);
+      el.weightValue.textContent = format(state.weight, 6);
+      el.biasValue.textContent = format(state.bias, 6);
+      drawTrainingGraph();
+      drawLossGraph();
+      renderHistoryTable();
+      runInference();
+    }
+
+    const walkthroughMessages = [
+      "Exemplo: com x = 3, w = 0,5 e b = 1, a rede faz o forward pass: ŷ = 0,5 × 3 + 1 = 2,5.",
+      "A resposta correta é y = 6. Usando erro quadrático: perda = (2,5 − 6)² = 12,25.",
+      "O gradiente indica como cada parâmetro influencia a perda. Neste caso, ele aponta que o peso e o viés precisam aumentar.",
+      "Com taxa de aprendizado 0,05, subtraímos uma pequena parte do gradiente. Os parâmetros dão um passo na direção de menor erro.",
+      "Depois repetimos o processo com os exemplos. Ao completar uma passagem por todos eles, terminamos uma época."
+    ];
+
+    function renderWalkthrough() {
+      el.trainingSteps.forEach((step, index) => step.classList.toggle("active", index === state.walkthroughStep));
+      el.calculationBox.textContent = walkthroughMessages[state.walkthroughStep];
+      el.previousTrainingStep.disabled = state.walkthroughStep === 0;
+      el.nextTrainingStep.disabled = state.walkthroughStep === walkthroughMessages.length - 1;
+    }
+
+    function updateReadingProgress() {
+      const doc = document.documentElement;
+      const scrollable = doc.scrollHeight - doc.clientHeight;
+      const progress = scrollable > 0 ? (doc.scrollTop / scrollable) * 100 : 0;
+      el.readingProgress.style.width = `${Math.min(100, Math.max(0, progress))}%`;
+    }
+
+    const sectionObserver = new IntersectionObserver(entries => {
+      const visible = entries
+        .filter(entry => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      el.lessonLinks.forEach(link => link.classList.toggle("active", link.dataset.section === visible.target.id));
+    }, { rootMargin: "-18% 0px -62% 0px", threshold: [0.05, 0.25, 0.5] });
+
+    el.lessonSections.forEach(section => sectionObserver.observe(section));
+    window.addEventListener("scroll", updateReadingProgress, { passive: true });
+    window.addEventListener("resize", () => { drawLinearDemo(); renderTraining(); });
+
+    el.slopeSlider.addEventListener("input", drawLinearDemo);
+    el.biasSlider.addEventListener("input", drawLinearDemo);
+    el.previousTrainingStep.addEventListener("click", () => { state.walkthroughStep = Math.max(0, state.walkthroughStep - 1); renderWalkthrough(); });
+    el.nextTrainingStep.addEventListener("click", () => { state.walkthroughStep = Math.min(walkthroughMessages.length - 1, state.walkthroughStep + 1); renderWalkthrough(); });
+    el.restartTrainingSteps.addEventListener("click", () => { state.walkthroughStep = 0; renderWalkthrough(); });
+    el.toggleTraining.addEventListener("click", toggleTraining);
+    el.oneEpoch.addEventListener("click", () => { stopTraining(); trainOneEpoch(true); });
+    el.tenEpochs.addEventListener("click", runTenEpochs);
+    el.resetModel.addEventListener("click", resetModel);
+    el.learningRate.addEventListener("input", () => {
+      el.learningRateValue.textContent = format(Number(el.learningRate.value), 3);
+    });
+    el.trainingSpeed.addEventListener("input", () => {
+      el.trainingSpeedValue.textContent = `${el.trainingSpeed.value} épocas/s`;
+      if (state.running) scheduleTraining();
+    });
+    el.inferenceInput.addEventListener("input", runInference);
+    el.runInference.addEventListener("click", runInference);
+
+    drawLinearDemo();
+    renderWalkthrough();
+    resetModel();
+    updateReadingProgress();
+  </script>
+</body>
+</html>
